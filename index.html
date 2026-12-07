@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>uBiF Web Extensions — Usage Stats</title>
   <meta name="robots" content="noindex">
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
   <header class="top">
@@ -113,6 +113,32 @@
         </div>
       </section>
 
+      <section class="card two">
+        <div>
+          <h2>Extended Logout Timer</h2>
+          <p class="help">Only from people who switched it on. A logout that was <strong>not expected</strong> means the computer was in use and it still got logged out: that's the number that says whether it works.</p>
+          <div class="scroll"><table id="ltTable"></table></div>
+        </div>
+        <div>
+          <h2>Extended Logout Timer by install</h2>
+          <p class="help">One row per browser that has it on.</p>
+          <div class="scroll"><table id="ltInstallTable"></table></div>
+        </div>
+      </section>
+
+      <section class="card two">
+        <div>
+          <h2>Parts Order Form</h2>
+          <p class="help">Counted since extension 1.9.0. One "Submit" can send several parts.</p>
+          <div class="scroll"><table id="poTable"></table></div>
+        </div>
+        <div>
+          <h2>Faster Checkout</h2>
+          <p class="help">Only from people who switched it on (extension 1.9.1+).</p>
+          <div class="scroll"><table id="fcTable"></table></div>
+        </div>
+      </section>
+
       <section class="card">
         <h2>Tools switched on and off</h2>
         <p class="help">From each install's latest daily check-in in this date range.</p>
@@ -128,6 +154,6 @@
     </div>
   </main>
 
-  <script type="module" src="app.js?v=5"></script>
+  <script type="module" src="app.js?v=7"></script>
 </body>
 </html>

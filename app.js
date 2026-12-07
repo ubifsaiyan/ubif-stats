@@ -24,6 +24,7 @@ const TZ = 'America/Chicago';
 const DAY_MS = 864e5;
 const PAGE = 5000;
 const LATE_MS = 3 * DAY_MS; // records can sit in a browser's queue (offline) before they arrive
+const WAGE = 17; // average hourly wage (Robert, Dec 6, 2026): the Wages saved box = hours saved x this
 
 // ---------- Actions that save time (seconds each are editable and saved in config/settings) ----------
 const ACTIONS = [
@@ -111,6 +112,7 @@ function rangeDays() {
 // ---------- Formatting ----------
 const num = (n) => (n || 0).toLocaleString('en-US');
 const money = (n) => '$' + (n || 0).toLocaleString('en-US');
+const dollars = (n) => '$' + Math.round(n || 0).toLocaleString('en-US');
 function dur(sec) {
   sec = Math.round(sec || 0);
   if (sec < 60) return sec + ' s';
@@ -135,8 +137,10 @@ function table(id, head, rows, totalRow, numericFrom = 1) {
   t.append(el('thead', {}, tr));
   const tb = el('tbody');
   const addRow = (r, cls) => {
-    const row = el('tr', cls ? { class: cls } : {});
-    r.forEach((c, i) => row.append(el('td', { class: i >= numericFrom ? 'num' : '', text: String(c) })));
+    const sub = typeof r[0] === 'string' && r[0].startsWith('  '); // a detail line under the row above it
+    const rowCls = [cls, sub ? 'detail' : ''].filter(Boolean).join(' ');
+    const row = el('tr', rowCls ? { class: rowCls } : {});
+    r.forEach((c, i) => row.append(el('td', { class: i >= numericFrom ? 'num' : '', text: String(c).trim() })));
     tb.append(row);
   };
   rows.forEach((r) => addRow(r));
@@ -248,6 +252,7 @@ function render() {
   // Summary cards
   const cards = [
     { big: true, label: 'Time saved', value: dur(total), note: `about ${dur(total / days.length)} per day` },
+    { big: true, label: 'Wages saved', value: dollars(total / 3600 * WAGE), note: `at $${WAGE}/hr · about ${dollars(total / 3600 * WAGE / days.length)} per day` },
     { label: 'Autocomplete runs to Checkout', value: num(count(is.completed)), note: `${num(count(is.error))} errors · ${num(count(is.stopped))} other stops` },
     { label: 'Verizon reimbursement flagged', value: money(vzMoney(ev)), note: `${num(ev.filter((e) => is.vz(e) && !e.repeat).length)} sales reminded` },
     { label: 'GD exceptions filed', value: num(count(is.gdFiled)), note: `${num(count(is.gdFilled))} forms filled · ${num(count(is.gspn))} GSPN tickets` },
@@ -345,16 +350,135 @@ function render() {
     ...Object.entries(versions).sort((a, b) => b[0].localeCompare(a[0], undefined, { numeric: true })).map(([v, n]) => ['  Version ' + v, num(n)]),
   ] : []);
   renderTools(ev);
+  renderLogoutTimer(ev);
+  renderPartsOrder(ev);
 }
 
 // Tools on/off by version, from each install's latest check-in ("autoService@1.16.0").
 const TOOL_NAMES = {
   autoOpenWo: 'Auto-Open Work Order', autoService: 'Autocomplete Service', stockSearch: 'In-Stock Search',
-  poPartNames: 'PO Part Names', autoConfirm: 'Auto-Confirm Serial', tabTitle: 'Detailed Tab Titles',
-  poFormat: 'PO Format Fixer', gdException: 'GD Exception', ebay: 'Listing Checker',
+  poPartNames: 'Purchase Order Tools', autoConfirm: 'Auto-Confirm Serial', tabTitle: 'Detailed Tab Titles',
+  poFormat: 'PO Format Fixer (before 1.8.0)', gdException: 'GD Exception', ebay: 'Listing Checker',
   imeiAutofill: 'IMEI Autofill', woTools: 'Workorder Sorting & Formatting', pullbacks: 'Pullbacks 2026',
+  logoutTimer: 'Extended Logout Timer', fastCheckout: 'Faster Checkout',
   partsOrder: 'Parts Order Form',
 };
+// ---------- Extended Logout Timer (extension 1.8.0+), Parts Order Form (1.9.0+), Faster Checkout (1.9.1+) ----------
+// The *Rows functions only turn records into table rows (no page access), so they can be tested alone.
+// STATS-ROWS-START
+const ltOf = (ev, event) => ev.filter((e) => e.tool === 'logoutTimer' && (!event || e.event === event));
+const countBy = (list, key) => { const m = {}; for (const e of list) { const k = e[key] === undefined || e[key] === '' ? '(none)' : String(e[key]); m[k] = (m[k] || 0) + 1; } return Object.entries(m).sort((a, b) => b[1] - a[1]); };
+const median = (nums) => { const a = nums.filter((n) => typeof n === 'number').sort((x, y) => x - y); return a.length ? a[Math.floor((a.length - 1) / 2)] : null; };
+const LT_SKIP = { away: 'nobody at the computer', locked: 'screen locked', no_tab: 'no portal tab open' };
+const LT_OUT = { away: 'nobody at the computer', locked: 'screen locked', no_tab: 'no portal tab open', early: 'signed out before the end (Log out pressed)', closed: 'browser or computer was off', failed: 'renewals did not work', missed: 'no renewal was tried' };
+const LT_FAIL = { no_answer: 'no portal tab answered', tab_error: 'the portal tab had an error', no_change: 'the end time did not move', tabs_asleep: 'every portal tab was asleep' };
+
+function ltRows(ev) {
+  const all = ltOf(ev);
+  if (!all.length) return [];
+  const n = (x) => x.toLocaleString('en-US');
+  const renewed = ltOf(ev, 'renewed');
+  const out = ltOf(ev, 'logged_out');
+  const bad = out.filter((e) => e.expected === false);
+  const ok = out.filter((e) => e.expected !== false);
+  const skipped = ltOf(ev, 'skipped');
+  const failed = ltOf(ev, 'renew_failed');
+  const bg = new Map(); // install -> latest bg_check answer
+  for (const e of ltOf(ev, 'bg_check').sort((a, b) => a.t - b.t)) bg.set(e.install, e.bg === true);
+  const left = median(renewed.map((e) => e.left));
+  const rows = [
+    ['Logged out, NOT expected', n(bad.length)],
+    ...countBy(bad, 'code').map(([c, k]) => ['  ' + (LT_OUT[c] || c), n(k)]),
+    ['Installs with records', n(new Set(all.map((e) => e.install)).size)],
+    ['Stores', n(new Set(all.map((e) => e.store)).size)],
+    ['Renewed by the timer', n(renewed.length)],
+    ['  by a portal tab', n(renewed.filter((e) => e.via !== 'background').length)],
+    ['  by the background (no tab answered)', n(renewed.filter((e) => e.via === 'background').length)],
+    ['  usual minutes left when it renewed', left === null ? '-' : String(left)],
+    ['  more than a minute late', n(renewed.filter((e) => (e.late || 0) > 60).length)],
+    ['  longest run of renewals in a row', n(Math.max(0, ...renewed.map((e) => e.chain || 0)))],
+    ['Renewed by someone using the portal', n(ltOf(ev, 'portal_renewed').length)],
+    ['Chose not to renew', n(skipped.length)],
+    ...countBy(skipped, 'code').map(([c, k]) => ['  ' + (LT_SKIP[c] || c), n(k)]),
+    ['Renewal tried and failed', n(failed.length)],
+    ...countBy(failed, 'code').map(([c, k]) => ['  ' + (LT_FAIL[c] || c), n(k)]),
+    ['Logged out, expected', n(ok.length)],
+    ...countBy(ok, 'code').map(([c, k]) => ['  ' + (LT_OUT[c] || c), n(k)]),
+    ['Signed in again after a logout', n(ltOf(ev, 'signed_in').length)],
+    ['Background request counts as signed in', bg.size ? `${n([...bg.values()].filter(Boolean).length)} of ${n(bg.size)} installs` : '-'],
+    ['Shared store logins seen (left alone)', n(ltOf(ev, 'store_account').length)],
+    ['Switched on / off', `${n(ltOf(ev, 'turned_on').length)} / ${n(ltOf(ev, 'turned_off').length)}`],
+  ];
+  return rows;
+}
+
+function ltInstallRows(ev, fmt) {
+  const by = new Map();
+  for (const e of ltOf(ev)) { if (!by.has(e.install)) by.set(e.install, []); by.get(e.install).push(e); }
+  const c = (list, event, f) => list.filter((e) => e.event === event && (!f || f(e))).length;
+  return [...by.entries()].map(([install, list]) => {
+    const last = list.reduce((a, b) => (a.t > b.t ? a : b));
+    return [
+      last.store || '-', String(install).slice(0, 6), (last.browser || '').replace(/^(\w+) (\d+).*/, '$1 $2') + (last.test ? ' (test copy)' : ''),
+      c(list, 'renewed'), c(list, 'skipped'), c(list, 'renew_failed'),
+      c(list, 'logged_out', (e) => e.expected !== false), c(list, 'logged_out', (e) => e.expected === false),
+      fmt(last.t),
+    ];
+  }).sort((a, b) => b[7] - a[7] || b[3] - a[3]);
+}
+
+function poRows(ev) {
+  const po = ev.filter((e) => e.tool === 'partsOrder');
+  if (!po.length) return [];
+  const n = (x) => x.toLocaleString('en-US');
+  const sub = po.filter((e) => e.event === 'submitted');
+  const sum = (k) => sub.reduce((a, e) => a + (e[k] || 0), 0);
+  const failedRuns = sub.filter((e) => (e.partsFailed || 0) > 0);
+  const secs = median(sub.map((e) => e.seconds));
+  return [
+    ['Order Parts pressed', n(po.filter((e) => e.event === 'opened').length)],
+    ['Submits', n(sub.length)],
+    ['Parts that went through', n(sum('parts'))],
+    ['Parts that failed', n(sum('partsFailed'))],
+    ['Submits with a failed part', n(failedRuns.length)],
+    ...countBy(failedRuns, 'code').map(([c, k]) => ['  ' + c, n(k)]),
+    ['Submits where the note could not be added', n(sub.filter((e) => e.partial === true).length)],
+    ['Usual seconds per submit', secs === null ? '-' : String(secs)],
+    ['Submits by type of repair', ''],
+    ...countBy(sub, 'choice').map(([c, k]) => ['  ' + c, n(k)]),
+    ['Stores using it', n(new Set(po.map((e) => e.store)).size)],
+    ['Installs using it', n(new Set(po.map((e) => e.install)).size)],
+  ];
+}
+
+function fcRows(ev) {
+  const fc = ev.filter((e) => e.tool === 'fastCheckout');
+  if (!fc.length) return [];
+  const n = (x) => x.toLocaleString('en-US');
+  const pre = fc.filter((e) => e.event === 'prefetched');
+  const skip = fc.filter((e) => e.event === 'skipped');
+  const secs = median(pre.map((e) => e.seconds));
+  return [
+    ['Checkout opened with the search box ready (about 5 s saved each)', n(fc.filter((e) => e.event === 'used').length)],
+    ['Page loads where the cart was fetched ahead of time', n(pre.length)],
+    ['  usual seconds the portal took', secs === null ? '-' : String(secs)],
+    ['Could not', n(skip.length)],
+    ...countBy(skip, 'code').map(([c, k]) => ['  ' + c, n(k)]),
+    ['Installs with it on', n(new Set(fc.map((e) => e.install)).size)],
+    ['Stores', n(new Set(fc.map((e) => e.store)).size)],
+  ];
+}
+// STATS-ROWS-END
+
+function renderLogoutTimer(ev) {
+  table('ltTable', ['', 'Count'], ltRows(ev));
+  table('ltInstallTable', ['Store', 'Install', 'Browser', 'Renewed', 'Skipped', 'Failed', 'Logouts expected', 'NOT expected', 'Last record'], ltInstallRows(ev, fmtCentral), null, 3);
+}
+function renderPartsOrder(ev) {
+  table('poTable', ['', 'Count'], poRows(ev));
+  table('fcTable', ['', 'Count'], fcRows(ev));
+}
+
 function renderTools(ev) {
   const latest = new Map();
   for (const e of ev) if (e.tool === 'suite' && e.event === 'checkin' && (!latest.has(e.install) || latest.get(e.install).t < e.t)) latest.set(e.install, e);
@@ -403,7 +527,7 @@ function drawChart(days, values) {
 }
 
 // ---------- CSV ----------
-const CSV_COLS = ['time (Central)', 'day', 'tool', 'event', 'store', 'service', 'program', 'code', 'step', 'from', 'seconds', 'standIn', 'missing', 'choice', 'amount', 'repeat', 'filled', 'partial', 'tools', 'toolsOff', 'version', 'toolVersion', 'browser', 'test', 'install', 'account', 'id'];
+const CSV_COLS = ['time (Central)', 'day', 'tool', 'event', 'store', 'service', 'program', 'code', 'step', 'from', 'seconds', 'standIn', 'missing', 'choice', 'amount', 'repeat', 'filled', 'partial', 'parts', 'partsFailed', 'tools', 'toolsOff', 'left', 'via', 'tabs', 'answered', 'late', 'tries', 'chain', 'expected', 'idle', 'mins', 'bg', 'version', 'toolVersion', 'browser', 'test', 'install', 'account', 'id'];
 function downloadCsv() {
   const ev = filtered().slice().sort((a, b) => a.t - b.t);
   const cell = (v) => { if (v === undefined || v === null) return ''; const s = Array.isArray(v) ? v.join(' ') : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
