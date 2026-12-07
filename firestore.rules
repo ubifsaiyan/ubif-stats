@@ -24,6 +24,7 @@ service cloud.firestore {
     function optBool(d, k) { return !(k in d) || d[k] is bool; }
 
     // imeiTry ... hiddenSecs: Autocomplete Service 1.17.0+ (extension 1.7.5+), why runs stop.
+    // left ... bg: Extended Logout Timer 0.3.0+ (extension 1.8.0+), whether it's keeping people signed in.
     function validEvent(d) {
       return d.keys().hasAll(['tool', 'event', 'store', 'install', 'account', 'version', 'toolVersion',
                               'browser', 'test', 'at', 'day', 'ago', 'received'])
@@ -33,8 +34,9 @@ service cloud.firestore {
                              'missing', 'choice', 'amount', 'repeat', 'filled', 'partial', 'tools', 'toolsOff',
                              'parts', 'partsFailed',
                              'imeiTry', 'imeiMs', 'imeiRight', 'imeiFound', 'noPw', 'blank', 'msg',
-                             'sub', 'repeats', 'dialog', 'hiddenSecs'])
-        && d.tool in ['suite', 'autoService', 'autoConfirm', 'imeiAutofill', 'gdException', 'stockSearch', 'autoOpenWo', 'pullbacks']
+                             'sub', 'repeats', 'dialog', 'hiddenSecs',
+                             'left', 'via', 'tabs', 'answered', 'late', 'tries', 'chain', 'expected', 'idle', 'mins', 'bg'])
+        && d.tool in ['suite', 'autoService', 'autoConfirm', 'imeiAutofill', 'gdException', 'stockSearch', 'autoOpenWo', 'pullbacks', 'logoutTimer']
         && d.event is string && d.event.matches('^[a-z_]{1,32}$')
         && d.store is string && d.store.matches('^[0-9A-Za-z-]{0,12}$')
         && d.install is string && d.install.matches('^[A-Za-z0-9]{10,40}$')
@@ -56,6 +58,9 @@ service cloud.firestore {
         && optBool(d, 'imeiFound') && optBool(d, 'noPw') && optStr(d, 'blank', 120) && optStr(d, 'msg', 120)
         && optStr(d, 'sub', 40) && optInt(d, 'repeats', 10000) && optStr(d, 'dialog', 60)
         && optInt(d, 'hiddenSecs', 604800)
+        && optInt(d, 'left', 100000) && optStr(d, 'via', 20) && optInt(d, 'tabs', 1000) && optInt(d, 'answered', 1000)
+        && optInt(d, 'late', 604800) && optInt(d, 'tries', 100000) && optInt(d, 'chain', 100000)
+        && optBool(d, 'expected') && optStr(d, 'idle', 20) && optInt(d, 'mins', 100000) && optBool(d, 'bg')
         && (!('tools' in d) || (d.tools is list && d.tools.size() <= 30))
         && (!('toolsOff' in d) || (d.toolsOff is list && d.toolsOff.size() <= 30));
     }

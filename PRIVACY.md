@@ -1,6 +1,6 @@
 # uBiF Web Extensions — Privacy Policy
 
-Last updated: November 27, 2026
+Last updated: December 7, 2026
 
 uBiF Web Extensions is a set of tools for uBreakiFix store staff. This policy explains what the
 extension does with information.
@@ -12,7 +12,9 @@ improve them (for example, showing part names or warning about a listing). It al
 company's Special Order Parts Order Google form, only after you allow it and only in tabs it
 opened itself (see below). It saves your
 settings (including the portal color you picked), your eBay seller blacklist and cached part names
-in your browser's own storage. Your
+in your browser's own storage. If you switch on Extended Logout Timer, it also keeps the time your
+portal sign-in ends and a short list of what it did (for example "renewed at 2:02 PM") in your
+browser's own storage. Your
 settings may sync between your own computers through your Chrome or Firefox account. None of
 this is sent to the developer or anyone else.
 
@@ -32,6 +34,12 @@ record contains only:
   and the title of any pop-up on screen (numbers, email addresses and the customer's name are taken
   out first); for the Verizon free accessory
   reminder, what was missing, which button was pressed and the $15 reimbursement it may have saved;
+  for Extended Logout Timer (only if you switch it on; it is off unless you do), whether it is
+  keeping you signed in: when it renewed your portal sign-in and how many minutes were left, when it
+  could not or did not renew and a short code for why (for example nobody had used the computer
+  for an hour, the screen was locked, or no portal tab was open), when the portal signed you out or
+  you signed in again, how many portal tabs were open, and whether the computer was in use, idle
+  or locked at that moment. It does not record what you were doing on the computer or in the portal;
 - the uBreakiFix store number you're signed into in the portal;
 - a random ID for this browser profile and a random ID shared by browsers signed into the same
   Chrome or Firefox account (not linked to your name or email);
