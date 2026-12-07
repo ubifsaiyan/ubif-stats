@@ -24,6 +24,8 @@ service cloud.firestore {
     function optBool(d, k) { return !(k in d) || d[k] is bool; }
 
     // imeiTry ... hiddenSecs: Autocomplete Service 1.17.0+ (extension 1.7.5+), why runs stop.
+    // generic, model: Autocomplete Service 1.17.2+ (extension 1.9.2+), generic "Cell Phone" devices:
+    // how the model lookup went (found / standin / missing / none) and the device model name.
     // left ... bg: Extended Logout Timer 0.3.0+ (extension 1.8.0+), whether it's keeping people signed in.
     // partsOrder (Parts Order Form 0.9.0+, extension 1.9.0+) and fastCheckout (Faster Checkout 0.1.0+,
     // extension 1.9.1+) use fields that already exist.
@@ -37,6 +39,7 @@ service cloud.firestore {
                              'parts', 'partsFailed',
                              'imeiTry', 'imeiMs', 'imeiRight', 'imeiFound', 'noPw', 'blank', 'msg',
                              'sub', 'repeats', 'dialog', 'hiddenSecs',
+                             'generic', 'model',
                              'left', 'via', 'tabs', 'answered', 'late', 'tries', 'chain', 'expected', 'idle', 'mins', 'bg'])
         && d.tool in ['suite', 'autoService', 'autoConfirm', 'imeiAutofill', 'gdException', 'stockSearch', 'autoOpenWo', 'pullbacks', 'logoutTimer', 'partsOrder', 'fastCheckout']
         && d.event is string && d.event.matches('^[a-z_]{1,32}$')
@@ -60,6 +63,7 @@ service cloud.firestore {
         && optBool(d, 'imeiFound') && optBool(d, 'noPw') && optStr(d, 'blank', 120) && optStr(d, 'msg', 120)
         && optStr(d, 'sub', 40) && optInt(d, 'repeats', 10000) && optStr(d, 'dialog', 60)
         && optInt(d, 'hiddenSecs', 604800)
+        && optStr(d, 'generic', 10) && optStr(d, 'model', 60)
         && optInt(d, 'left', 100000) && optStr(d, 'via', 20) && optInt(d, 'tabs', 1000) && optInt(d, 'answered', 1000)
         && optInt(d, 'late', 604800) && optInt(d, 'tries', 100000) && optInt(d, 'chain', 100000)
         && optBool(d, 'expected') && optStr(d, 'idle', 20) && optInt(d, 'mins', 100000) && optBool(d, 'bg')

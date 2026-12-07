@@ -32,7 +32,9 @@ record contains only:
   step it was on, how long the IMEI step took, how long the tab was in the background, and, only when
   a run stops, the names of any boxes the portal marked as missing, the portal's own error messages
   and the title of any pop-up on screen (numbers, email addresses and the customer's name are taken
-  out first); for the Verizon free accessory
+  out first), and, when AT&T or Verizon send a phone the portal only lists as a generic "Cell
+  Phone", the phone's model name (for example "iPhone 18 Pro Max") and whether the portal had it;
+  for the Verizon free accessory
   reminder, what was missing, which button was pressed and the $15 reimbursement it may have saved;
   for Parts Order Form, that the Order Parts button was pressed, and for each Submit how many
   parts went through and how many did not, the type of repair, how long it took, and, if a part

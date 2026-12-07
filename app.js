@@ -527,7 +527,7 @@ function drawChart(days, values) {
 }
 
 // ---------- CSV ----------
-const CSV_COLS = ['time (Central)', 'day', 'tool', 'event', 'store', 'service', 'program', 'code', 'step', 'from', 'seconds', 'standIn', 'missing', 'choice', 'amount', 'repeat', 'filled', 'partial', 'parts', 'partsFailed', 'tools', 'toolsOff', 'left', 'via', 'tabs', 'answered', 'late', 'tries', 'chain', 'expected', 'idle', 'mins', 'bg', 'version', 'toolVersion', 'browser', 'test', 'install', 'account', 'id'];
+const CSV_COLS = ['time (Central)', 'day', 'tool', 'event', 'store', 'service', 'program', 'code', 'step', 'from', 'seconds', 'standIn', 'generic', 'model', 'missing', 'choice', 'amount', 'repeat', 'filled', 'partial', 'parts', 'partsFailed', 'tools', 'toolsOff', 'left', 'via', 'tabs', 'answered', 'late', 'tries', 'chain', 'expected', 'idle', 'mins', 'bg', 'version', 'toolVersion', 'browser', 'test', 'install', 'account', 'id'];
 function downloadCsv() {
   const ev = filtered().slice().sort((a, b) => a.t - b.t);
   const cell = (v) => { if (v === undefined || v === null) return ''; const s = Array.isArray(v) ? v.join(' ') : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
