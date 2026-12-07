@@ -25,7 +25,8 @@ service cloud.firestore {
 
     // imeiTry ... hiddenSecs: Autocomplete Service 1.17.0+ (extension 1.7.5+), why runs stop.
     // left ... bg: Extended Logout Timer 0.3.0+ (extension 1.8.0+), whether it's keeping people signed in.
-    // partsOrder (Parts Order Form 0.9.0+, extension 1.9.0+) uses fields that already exist.
+    // partsOrder (Parts Order Form 0.9.0+, extension 1.9.0+) and fastCheckout (Faster Checkout 0.1.0+,
+    // extension 1.9.1+) use fields that already exist.
     function validEvent(d) {
       return d.keys().hasAll(['tool', 'event', 'store', 'install', 'account', 'version', 'toolVersion',
                               'browser', 'test', 'at', 'day', 'ago', 'received'])
@@ -37,7 +38,7 @@ service cloud.firestore {
                              'imeiTry', 'imeiMs', 'imeiRight', 'imeiFound', 'noPw', 'blank', 'msg',
                              'sub', 'repeats', 'dialog', 'hiddenSecs',
                              'left', 'via', 'tabs', 'answered', 'late', 'tries', 'chain', 'expected', 'idle', 'mins', 'bg'])
-        && d.tool in ['suite', 'autoService', 'autoConfirm', 'imeiAutofill', 'gdException', 'stockSearch', 'autoOpenWo', 'pullbacks', 'logoutTimer', 'partsOrder']
+        && d.tool in ['suite', 'autoService', 'autoConfirm', 'imeiAutofill', 'gdException', 'stockSearch', 'autoOpenWo', 'pullbacks', 'logoutTimer', 'partsOrder', 'fastCheckout']
         && d.event is string && d.event.matches('^[a-z_]{1,32}$')
         && d.store is string && d.store.matches('^[0-9A-Za-z-]{0,12}$')
         && d.install is string && d.install.matches('^[A-Za-z0-9]{10,40}$')

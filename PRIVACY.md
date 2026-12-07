@@ -38,6 +38,8 @@ record contains only:
   parts went through and how many did not, the type of repair, how long it took, and, if a part
   failed, the form's own reason with numbers and email addresses taken out (no part links, SKUs or
   work order numbers);
+  for Faster Checkout (only if you switch it on), that it got the Checkout page ready ahead of
+  time and how many seconds the portal took, or a short code for why it could not;
   for Extended Logout Timer (only if you switch it on; it is off unless you do), whether it is
   keeping you signed in: when it renewed your portal sign-in and how many minutes were left, when it
   could not or did not renew and a short code for why (for example nobody had used the computer
