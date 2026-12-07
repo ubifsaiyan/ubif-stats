@@ -34,6 +34,10 @@ record contains only:
   and the title of any pop-up on screen (numbers, email addresses and the customer's name are taken
   out first); for the Verizon free accessory
   reminder, what was missing, which button was pressed and the $15 reimbursement it may have saved;
+  for Parts Order Form, that the Order Parts button was pressed, and for each Submit how many
+  parts went through and how many did not, the type of repair, how long it took, and, if a part
+  failed, the form's own reason with numbers and email addresses taken out (no part links, SKUs or
+  work order numbers);
   for Extended Logout Timer (only if you switch it on; it is off unless you do), whether it is
   keeping you signed in: when it renewed your portal sign-in and how many minutes were left, when it
   could not or did not renew and a short code for why (for example nobody had used the computer
