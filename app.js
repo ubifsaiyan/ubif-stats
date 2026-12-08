@@ -360,10 +360,10 @@ const TOOL_NAMES = {
   poPartNames: 'Purchase Order Tools', autoConfirm: 'Auto-Confirm Serial', tabTitle: 'Detailed Tab Titles',
   poFormat: 'PO Format Fixer (before 1.8.0)', gdException: 'GD Exception', ebay: 'Listing Checker',
   imeiAutofill: 'IMEI Autofill', woTools: 'Workorder Sorting & Formatting', pullbacks: 'Pullbacks 2026',
-  logoutTimer: 'Extended Logout Timer', fastCheckout: 'Faster Checkout',
+  logoutTimer: 'Extended Logout Timer', fastCheckout: 'Faster Checkout (1.9.1 test build only)',
   partsOrder: 'Parts Order Form',
 };
-// ---------- Extended Logout Timer (extension 1.8.0+), Parts Order Form (1.9.0+), Faster Checkout (1.9.1+) ----------
+// ---------- Extended Logout Timer (extension 1.8.0+), Parts Order Form (1.9.0+) ----------
 // The *Rows functions only turn records into table rows (no page access), so they can be tested alone.
 // STATS-ROWS-START
 const ltOf = (ev, event) => ev.filter((e) => e.tool === 'logoutTimer' && (!event || e.event === event));
@@ -390,7 +390,7 @@ function ltRows(ev) {
     ['Logged out, NOT expected', n(bad.length)],
     ...countBy(bad, 'code').map(([c, k]) => ['  ' + (LT_OUT[c] || c), n(k)]),
     ['Installs with records', n(new Set(all.map((e) => e.install)).size)],
-    ['Stores', n(new Set(all.map((e) => e.store)).size)],
+    ['Stores', n(new Set(all.map((e) => e.store).filter(Boolean)).size)],
     ['Renewed by the timer', n(renewed.length)],
     ['  by a portal tab', n(renewed.filter((e) => e.via !== 'background').length)],
     ['  by the background (no tab answered)', n(renewed.filter((e) => e.via === 'background').length)],
@@ -446,28 +446,11 @@ function poRows(ev) {
     ['Usual seconds per submit', secs === null ? '-' : String(secs)],
     ['Submits by type of repair', ''],
     ...countBy(sub, 'choice').map(([c, k]) => ['  ' + c, n(k)]),
-    ['Stores using it', n(new Set(po.map((e) => e.store)).size)],
+    ['Stores using it', n(new Set(po.map((e) => e.store).filter(Boolean)).size)],
     ['Installs using it', n(new Set(po.map((e) => e.install)).size)],
   ];
 }
 
-function fcRows(ev) {
-  const fc = ev.filter((e) => e.tool === 'fastCheckout');
-  if (!fc.length) return [];
-  const n = (x) => x.toLocaleString('en-US');
-  const pre = fc.filter((e) => e.event === 'prefetched');
-  const skip = fc.filter((e) => e.event === 'skipped');
-  const secs = median(pre.map((e) => e.seconds));
-  return [
-    ['Checkout opened with the search box ready (about 5 s saved each)', n(fc.filter((e) => e.event === 'used').length)],
-    ['Page loads where the cart was fetched ahead of time', n(pre.length)],
-    ['  usual seconds the portal took', secs === null ? '-' : String(secs)],
-    ['Could not', n(skip.length)],
-    ...countBy(skip, 'code').map(([c, k]) => ['  ' + c, n(k)]),
-    ['Installs with it on', n(new Set(fc.map((e) => e.install)).size)],
-    ['Stores', n(new Set(fc.map((e) => e.store)).size)],
-  ];
-}
 // STATS-ROWS-END
 
 function renderLogoutTimer(ev) {
@@ -476,7 +459,6 @@ function renderLogoutTimer(ev) {
 }
 function renderPartsOrder(ev) {
   table('poTable', ['', 'Count'], poRows(ev));
-  table('fcTable', ['', 'Count'], fcRows(ev));
 }
 
 function renderTools(ev) {
