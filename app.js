@@ -332,6 +332,8 @@ function render() {
     ['Pressed "Complete anyway"', num(vz.filter((e) => e.choice === 'complete_anyway').length)],
     ['Potential reimbursement ($15 per sale reminded)', money(vzMoney(ev))],
   ] : []);
+  const vzStores = vzStoreRows(ev, (t) => fmtCentral(t).slice(0, 10));
+  table('vzStoreTable', ['Store', 'Refresh runs', 'Sales reminded', 'Completed anyway', 'Accessory missing', 'Both missing', 'Offer missing', 'Went back', 'Last completed anyway'], vzStores.rows, vzStores.total);
 
   // Users
   const installs = new Map();
@@ -449,6 +451,34 @@ function poRows(ev) {
     ['Stores using it', n(new Set(po.map((e) => e.store).filter(Boolean)).size)],
     ['Installs using it', n(new Set(po.map((e) => e.install)).size)],
   ];
+}
+
+// Verizon free accessory by store: who finishes the most Verizon Device Refresh sales without it.
+// "Completed anyway" = pressed Complete anyway on the "Are you sure?" box; the three "missing"
+// numbers say what the cart was missing at that press. Refresh runs only counts Autocomplete runs
+// (the box also shows on a refresh checked out by hand), so a store can have more reminders than runs.
+function vzStoreRows(ev, fmt) {
+  const by = new Map();
+  const blank = (store) => ({ store, runs: 0, reminded: 0, anyway: 0, acc: 0, both: 0, offer: 0, back: 0, last: 0 });
+  const get = (s) => { const k = s || '(unknown)'; if (!by.has(k)) by.set(k, blank(k)); return by.get(k); };
+  for (const e of ev) {
+    if (e.tool !== 'autoService') continue;
+    if (e.event === 'completed' && e.service === 'refresh') get(e.store).runs++;
+    if (e.event !== 'verizon_reminder') continue;
+    const r = get(e.store);
+    if (!e.repeat) r.reminded++;
+    if (e.choice === 'complete_anyway') {
+      r.anyway++;
+      r[e.missing === 'both' ? 'both' : e.missing === 'offer' ? 'offer' : 'acc']++;
+      r.last = Math.max(r.last, e.t || 0);
+    } else r.back++;
+  }
+  const n = (x) => x.toLocaleString('en-US');
+  const row = (r) => [r.store, n(r.runs), n(r.reminded), n(r.anyway), n(r.acc), n(r.both), n(r.offer), n(r.back), r.last ? fmt(r.last) : '-'];
+  const list = [...by.values()].sort((a, b) => b.anyway - a.anyway || b.reminded - a.reminded || b.runs - a.runs || String(a.store).localeCompare(String(b.store), undefined, { numeric: true }));
+  const all = blank('All');
+  for (const r of list) { for (const k of ['runs', 'reminded', 'anyway', 'acc', 'both', 'offer', 'back']) all[k] += r[k]; all.last = Math.max(all.last, r.last); }
+  return { rows: list.map(row), total: list.length > 1 ? row(all) : null };
 }
 
 // STATS-ROWS-END
