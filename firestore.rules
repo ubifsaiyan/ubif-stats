@@ -27,8 +27,8 @@ service cloud.firestore {
     // generic, model: Autocomplete Service 1.17.2+ (extension 1.9.2+), generic "Cell Phone" devices:
     // how the model lookup went (found / standin / missing / none) and the device model name.
     // left ... bg: Extended Logout Timer 0.3.0+ (extension 1.8.0+), whether it's keeping people signed in.
-    // partsOrder (Parts Order Form 0.9.0+, extension 1.9.0+) and fastCheckout (Faster Checkout 0.1.0+,
-    // extension 1.9.1+) use fields that already exist.
+    // partsOrder (Parts Order Form 0.9.0+, extension 1.9.0+) uses fields that already exist.
+    // fastCheckout (Faster Checkout, test build 1.9.1 only, removed in 1.9.2) is no longer accepted.
     function validEvent(d) {
       return d.keys().hasAll(['tool', 'event', 'store', 'install', 'account', 'version', 'toolVersion',
                               'browser', 'test', 'at', 'day', 'ago', 'received'])
@@ -41,7 +41,7 @@ service cloud.firestore {
                              'sub', 'repeats', 'dialog', 'hiddenSecs',
                              'generic', 'model',
                              'left', 'via', 'tabs', 'answered', 'late', 'tries', 'chain', 'expected', 'idle', 'mins', 'bg'])
-        && d.tool in ['suite', 'autoService', 'autoConfirm', 'imeiAutofill', 'gdException', 'stockSearch', 'autoOpenWo', 'pullbacks', 'logoutTimer', 'partsOrder', 'fastCheckout']
+        && d.tool in ['suite', 'autoService', 'autoConfirm', 'imeiAutofill', 'gdException', 'stockSearch', 'autoOpenWo', 'pullbacks', 'logoutTimer', 'partsOrder']
         && d.event is string && d.event.matches('^[a-z_]{1,32}$')
         && d.store is string && d.store.matches('^[0-9A-Za-z-]{0,12}$')
         && d.install is string && d.install.matches('^[A-Za-z0-9]{10,40}$')
