@@ -334,6 +334,8 @@ function render() {
   ] : []);
   const vzStores = vzStoreRows(ev, (t) => fmtCentral(t).slice(0, 10));
   table('vzStoreTable', ['Store', 'Refresh runs', 'Sales reminded', 'Completed anyway', 'Accessory missing', 'Both missing', 'Offer missing', 'Went back', 'Last completed anyway'], vzStores.rows, vzStores.total);
+  table('sellerTable', ['Seller', 'Store name on eBay', 'Example listing', 'Reported at stores', 'Add for everyone?', 'People', 'Stores', 'Last seen'],
+    sellerRows(ev, (t) => fmtCentral(t).slice(0, 10)), null, 4);
 
   // Users
   const installs = new Map();
@@ -363,7 +365,7 @@ const TOOL_NAMES = {
   poFormat: 'PO Format Fixer (before 1.8.0)', gdException: 'GD Exception', ebay: 'Listing Checker',
   imeiAutofill: 'IMEI Autofill', woTools: 'Workorder Sorting & Formatting', pullbacks: 'Pullbacks 2026',
   logoutTimer: 'Extended Logout Timer', fastCheckout: 'Faster Checkout (1.9.1 test build only)',
-  partsOrder: 'Parts Order Form',
+  partsOrder: 'Parts Order Form', ebay: 'Listing Checker',
 };
 // ---------- Extended Logout Timer (extension 1.8.0+), Parts Order Form (1.9.0+) ----------
 // The *Rows functions only turn records into table rows (no page access), so they can be tested alone.
@@ -481,6 +483,58 @@ function vzStoreRows(ev, fmt) {
   return { rows: list.map(row), total: list.length > 1 ? row(all) : null };
 }
 
+// Blacklisted eBay sellers reported by staff (Listing Checker 1.2.0+). Two sources:
+//   - the daily check-in's `sellers` list: each person's blacklisted sellers that aren't built in
+//     (only the newest check-in per install counts, so a seller someone removed drops out);
+//   - `seller_added` records: one per press of "+ Blacklist seller", with the eBay username, the
+//     store name shown on the listing and the listing's address.
+// A username and a store name that arrive on the same record are the same seller, so their rows are
+// joined. People = different accounts (one person on two browsers counts once).
+function sellerRows(ev, fmt) {
+  const key = (n) => String(n || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const parent = new Map();
+  const find = (k) => { let r = k; while (parent.has(r) && parent.get(r) !== r) r = parent.get(r); return r; };
+  const join = (a, b) => { a = find(a); b = find(b); if (a !== b) parent.set(b, a); };
+  const reports = []; // { k, label, account, store, t, username, storeName, url }
+  const latest = new Map();
+  for (const e of ev) {
+    if (e.tool === 'suite' && e.event === 'checkin' && (!latest.has(e.install) || latest.get(e.install).t < e.t)) latest.set(e.install, e);
+    if (e.tool === 'ebay' && e.event === 'seller_added' && key(e.seller)) {
+      if (key(e.sellerStore)) join(key(e.seller), key(e.sellerStore));
+      reports.push({ k: key(e.seller), label: e.seller, account: e.account, store: e.store, t: e.t, username: e.from === 'listing' ? e.seller : '', storeName: e.sellerStore || '', url: e.url || '' });
+    }
+  }
+  for (const c of latest.values()) {
+    for (const name of Array.isArray(c.sellers) ? c.sellers : []) {
+      if (key(name)) reports.push({ k: key(name), label: name, account: c.account, store: c.store, t: c.t, username: '', storeName: '', url: '' });
+    }
+  }
+  const groups = new Map();
+  for (const r of reports) {
+    const g0 = find(r.k);
+    if (!groups.has(g0)) groups.set(g0, { labels: {}, accounts: new Set(), stores: new Set(), username: '', storeName: '', url: '', urlT: 0, last: 0 });
+    const g = groups.get(g0);
+    g.labels[r.label] = (g.labels[r.label] || 0) + 1;
+    if (r.account) g.accounts.add(r.account);
+    if (r.store) g.stores.add(String(r.store));
+    if (r.username) g.username = r.username;
+    if (r.storeName) g.storeName = r.storeName;
+    if (r.url && r.t >= g.urlT) { g.url = r.url; g.urlT = r.t; }
+    g.last = Math.max(g.last, r.t || 0);
+  }
+  const n = (x) => x.toLocaleString('en-US');
+  return [...groups.values()].map((g) => {
+    const label = g.username || Object.entries(g.labels).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0];
+    const people = g.accounts.size, stores = g.stores.size;
+    const other = g.storeName && key(g.storeName) !== key(label) ? g.storeName : '';
+    return {
+      people, stores, last: g.last,
+      row: [label, other, g.url.replace(/^https:\/\/www\./, ''), [...g.stores].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).join(', '),
+        people >= 2 && stores >= 2 ? 'Yes' : people >= 2 ? 'Probably' : '', n(people), n(stores), g.last ? fmt(g.last) : '-'],
+    };
+  }).sort((a, b) => b.people - a.people || b.stores - a.stores || b.last - a.last).map((x) => x.row);
+}
+
 // STATS-ROWS-END
 
 function renderLogoutTimer(ev) {
@@ -539,7 +593,7 @@ function drawChart(days, values) {
 }
 
 // ---------- CSV ----------
-const CSV_COLS = ['time (Central)', 'day', 'tool', 'event', 'store', 'service', 'program', 'code', 'step', 'from', 'seconds', 'standIn', 'generic', 'model', 'missing', 'choice', 'amount', 'repeat', 'filled', 'partial', 'parts', 'partsFailed', 'tools', 'toolsOff', 'left', 'via', 'tabs', 'answered', 'late', 'tries', 'chain', 'expected', 'idle', 'mins', 'bg', 'version', 'toolVersion', 'browser', 'test', 'install', 'account', 'id'];
+const CSV_COLS = ['time (Central)', 'day', 'tool', 'event', 'store', 'service', 'program', 'code', 'step', 'from', 'seconds', 'standIn', 'generic', 'model', 'seller', 'sellerStore', 'url', 'sellers', 'missing', 'choice', 'amount', 'repeat', 'filled', 'partial', 'parts', 'partsFailed', 'tools', 'toolsOff', 'left', 'via', 'tabs', 'answered', 'late', 'tries', 'chain', 'expected', 'idle', 'mins', 'bg', 'version', 'toolVersion', 'browser', 'test', 'install', 'account', 'id'];
 function downloadCsv() {
   const ev = filtered().slice().sort((a, b) => a.t - b.t);
   const cell = (v) => { if (v === undefined || v === null) return ''; const s = Array.isArray(v) ? v.join(' ') : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };

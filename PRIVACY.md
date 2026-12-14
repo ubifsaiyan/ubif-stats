@@ -16,7 +16,8 @@ in your browser's own storage. If you switch on Extended Logout Timer, it also k
 portal sign-in ends and a short list of what it did (for example "renewed at 2:02 PM") in your
 browser's own storage. Your
 settings may sync between your own computers through your Chrome or Firefox account. None of
-this is sent to the developer or anyone else.
+this is sent to the developer or anyone else, except the eBay seller names described under Usage
+stats below.
 
 ## Usage stats
 
@@ -40,6 +41,9 @@ record contains only:
   parts went through and how many did not, the type of repair, how long it took, and, if a part
   failed, the form's own reason with numbers and email addresses taken out (no part links, SKUs or
   work order numbers);
+  for Listing Checker, when you blacklist an eBay seller: that seller's eBay username and store
+  name and the web address of the eBay listing you were on (on Firefox only the seller's name is
+  sent, not the store name or the listing's address);
   for Extended Logout Timer (only if you switch it on; it is off unless you do), whether it is
   keeping you signed in: when it renewed your portal sign-in and how many minutes were left, when it
   could not or did not renew and a short code for why (for example nobody had used the computer
@@ -53,8 +57,12 @@ record contains only:
 - the date and time it happened.
 
 Once a day each copy also sends a check-in with the same IDs, store number and versions, plus which
-tools are switched on and which are switched off, each with its version number. **No names, email
-addresses, customer information, work order contents or web addresses are sent.** The records can only be read by the developer's stats page, signed in with
+tools are switched on and which are switched off, each with its version number, and the eBay
+sellers on your blacklist that are not on the extension's built-in list. The seller names are used
+to find sellers that several stores have blacklisted, so they can be added to the built-in list for
+everyone. **No names of people, email addresses, customer information, work order contents or web
+addresses are sent, apart from the eBay seller names and the eBay listing address described
+above.** The records can only be read by the developer's stats page, signed in with
 an allowed Google account, and are used only to measure usage and time saved and to find problems.
 They are never sold or shared for any other purpose.
 

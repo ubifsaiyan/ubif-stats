@@ -29,6 +29,9 @@ service cloud.firestore {
     // left ... bg: Extended Logout Timer 0.3.0+ (extension 1.8.0+), whether it's keeping people signed in.
     // partsOrder (Parts Order Form 0.9.0+, extension 1.9.0+) uses fields that already exist.
     // fastCheckout (Faster Checkout, test build 1.9.1 only, removed in 1.9.2) is no longer accepted.
+    // seller, sellerStore, url, sellers: Listing Checker 1.2.0+ (tool id ebay, extension 1.9.6+). A
+    // blacklisted eBay seller's username and store name and the eBay listing's address, and on the
+    // daily check-in the person's blacklisted sellers that aren't built in.
     function validEvent(d) {
       return d.keys().hasAll(['tool', 'event', 'store', 'install', 'account', 'version', 'toolVersion',
                               'browser', 'test', 'at', 'day', 'ago', 'received'])
@@ -40,8 +43,9 @@ service cloud.firestore {
                              'imeiTry', 'imeiMs', 'imeiRight', 'imeiFound', 'noPw', 'blank', 'msg',
                              'sub', 'repeats', 'dialog', 'hiddenSecs',
                              'generic', 'model',
-                             'left', 'via', 'tabs', 'answered', 'late', 'tries', 'chain', 'expected', 'idle', 'mins', 'bg'])
-        && d.tool in ['suite', 'autoService', 'autoConfirm', 'imeiAutofill', 'gdException', 'stockSearch', 'autoOpenWo', 'pullbacks', 'logoutTimer', 'partsOrder']
+                             'left', 'via', 'tabs', 'answered', 'late', 'tries', 'chain', 'expected', 'idle', 'mins', 'bg',
+                             'seller', 'sellerStore', 'url', 'sellers'])
+        && d.tool in ['suite', 'autoService', 'autoConfirm', 'imeiAutofill', 'gdException', 'stockSearch', 'autoOpenWo', 'pullbacks', 'logoutTimer', 'partsOrder', 'ebay']
         && d.event is string && d.event.matches('^[a-z_]{1,32}$')
         && d.store is string && d.store.matches('^[0-9A-Za-z-]{0,12}$')
         && d.install is string && d.install.matches('^[A-Za-z0-9]{10,40}$')
@@ -67,6 +71,9 @@ service cloud.firestore {
         && optInt(d, 'left', 100000) && optStr(d, 'via', 20) && optInt(d, 'tabs', 1000) && optInt(d, 'answered', 1000)
         && optInt(d, 'late', 604800) && optInt(d, 'tries', 100000) && optInt(d, 'chain', 100000)
         && optBool(d, 'expected') && optStr(d, 'idle', 20) && optInt(d, 'mins', 100000) && optBool(d, 'bg')
+        && optStr(d, 'seller', 60) && optStr(d, 'sellerStore', 80)
+        && (!('url' in d) || (d.url is string && d.url.matches('^https://www[.]ebay[.]com/itm/[0-9]{6,20}$')))
+        && (!('sellers' in d) || (d.sellers is list && d.sellers.size() <= 50))
         && (!('tools' in d) || (d.tools is list && d.tools.size() <= 30))
         && (!('toolsOff' in d) || (d.toolsOff is list && d.toolsOff.size() <= 30));
     }
