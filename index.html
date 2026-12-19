@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>uBiF Web Extensions — Usage Stats</title>
   <meta name="robots" content="noindex">
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
   <header class="top">
@@ -58,6 +58,11 @@
         <div class="field">
           <label for="store">Store</label>
           <select id="store"><option value="">All stores</option></select>
+        </div>
+        <div class="seg" id="group" role="group" aria-label="Which stores to show">
+          <button type="button" data-group="" class="on" aria-pressed="true">All stores</button>
+          <button type="button" data-group="ours" aria-pressed="false">My franchise</button>
+          <button type="button" data-group="others" aria-pressed="false">Other stores</button>
         </div>
         <label class="check"><input type="checkbox" id="includeTest"> Include test copies</label>
         <button type="button" id="load" class="primary">Load</button>
@@ -161,6 +166,6 @@
     </div>
   </main>
 
-  <script type="module" src="app.js?v=11"></script>
+  <script type="module" src="app.js?v=12"></script>
 </body>
 </html>

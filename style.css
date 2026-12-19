@@ -58,3 +58,8 @@ code { background: #f1f1f1; padding: 0 4px; border-radius: 4px; }
 .chart .bar:hover { fill: #8a55e6; }
 .chart text { font-size: 11px; fill: var(--muted); }
 .empty { color: var(--muted); font-size: 13px; padding: 8px 0; }
+.seg { display: flex; }
+.seg button { border-radius: 0; margin-left: -1px; }
+.seg button:first-child { border-radius: 8px 0 0 8px; margin-left: 0; }
+.seg button:last-child { border-radius: 0 8px 8px 0; }
+.seg button.on { background: var(--purple); border-color: var(--purple); color: #fff; position: relative; }

@@ -189,10 +189,20 @@ async function loadEvents() {
   }
 }
 
+// The My franchise / Other stores buttons. A record with no store number is in neither group.
+const FRANCHISE = new Set([
+  '179', '239', '270', '274', '284', '292', '323', '383', '407', '497', '531', '534',
+  '545', '552', '557', '577', '600', '620', '691', '756', '779', '826', '830', '834',
+  '849', '898', '901', '902', '917', '966', '975', '1057', '1060', '1097',
+  '913', '942', '1175',
+]);
+let group = ''; // '' = all stores, 'ours' = the franchise, 'others' = every other store
+const inGroup = (store) => !group || (group === 'ours' ? FRANCHISE.has(store) : !!store && !FRANCHISE.has(store));
+
 function fillStores() {
   const sel = $('store');
   const keep = sel.value;
-  const stores = [...new Set(allEvents.map((e) => e.store).filter(Boolean))].sort((a, b) => (+a || 0) - (+b || 0) || a.localeCompare(b));
+  const stores = [...new Set(allEvents.map((e) => e.store).filter((s) => s && inGroup(s)))].sort((a, b) => (+a || 0) - (+b || 0) || a.localeCompare(b));
   sel.replaceChildren(el('option', { value: '', text: 'All stores' }), ...stores.map((s) => el('option', { value: s, text: 'Store ' + s })));
   if (stores.includes(keep)) sel.value = keep;
 }
@@ -200,7 +210,7 @@ function fillStores() {
 function filtered() {
   const store = $('store').value;
   const test = $('includeTest').checked;
-  return allEvents.filter((e) => (test || !e.test) && (!store || e.store === store));
+  return allEvents.filter((e) => (test || !e.test) && inGroup(e.store) && (!store || e.store === store));
 }
 
 const secsFor = (key) => {
@@ -664,6 +674,17 @@ $('signOut').addEventListener('click', () => signOut(auth));
 $('range').addEventListener('change', () => { $('customDates').hidden = $('range').value !== 'custom'; if ($('range').value !== 'custom') loadEvents(); });
 $('load').addEventListener('click', loadEvents);
 $('store').addEventListener('change', render);
+for (const b of $('group').querySelectorAll('button')) {
+  b.addEventListener('click', () => {
+    group = b.dataset.group;
+    for (const x of $('group').querySelectorAll('button')) {
+      x.classList.toggle('on', x === b);
+      x.setAttribute('aria-pressed', String(x === b));
+    }
+    fillStores();
+    render();
+  });
+}
 $('includeTest').addEventListener('change', () => { fillStores(); render(); });
 $('csv').addEventListener('click', downloadCsv);
 $('saveSeconds').addEventListener('click', saveSeconds);
