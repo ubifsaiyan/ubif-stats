@@ -1,6 +1,6 @@
 # uBiF Web Extensions — Privacy Policy
 
-Last updated: December 7, 2026
+Last updated: December 18, 2026
 
 uBiF Web Extensions is a set of tools for uBreakiFix store staff. This policy explains what the
 extension does with information.
@@ -88,7 +88,8 @@ same form you would otherwise fill in by hand. Once every field is filled in, th
 Submit for you (you can switch this off in Settings and press it yourself), and when Samsung's
 confirmation appears it adds that confirmation text (with Samsung's ticket number) to the work
 order's notes in the portal. That information goes to Samsung only, when you press the button, and
-is kept in your browser's storage only for the moment it takes to open the form. **Create GSPN
+is kept in your browser's storage only for the moment it takes to open the form; if the form never
+opens, it is deleted after about 3 minutes, or the next time the browser is used. **Create GSPN
 Ticket** asks the portal to create a GSPN ticket for the work order, exactly as the portal's own
 link does; nothing leaves the portal.
 
