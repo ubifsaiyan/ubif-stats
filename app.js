@@ -194,7 +194,7 @@ const FRANCHISE = new Set([
   '179', '239', '270', '274', '284', '292', '323', '383', '407', '497', '531', '534',
   '545', '552', '557', '577', '600', '620', '691', '756', '779', '826', '830', '834',
   '849', '898', '901', '902', '917', '966', '975', '1057', '1060', '1097',
-  '913', '942', '1175',
+  '1124', '1171', '1174', '1221',
 ]);
 let group = ''; // '' = all stores, 'ours' = the franchise, 'others' = every other store
 const inGroup = (store) => !group || (group === 'ours' ? FRANCHISE.has(store) : !!store && !FRANCHISE.has(store));
